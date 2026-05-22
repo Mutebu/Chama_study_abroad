@@ -3,35 +3,45 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Global Journey - University, Scholarship & Visa Assistance</title>
+    <title>Chama Study Abroad</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
     <!-- Header Navigation -->
     <header>
-        <div class="logo">
-            <strong>Global Journey Consult</strong>
-        </div>
-        <nav>
-            <ul>
-                <li><a href="#services">Our Services</a></li>
+        <nav class="site-nav">
+            <a class="brand" href="#">
+                <span>Chama Study Abroad</span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="#services">Services</a></li>
                 <li><a href="#instructions">Application Guides</a></li>
                 <li><a href="#reviews">Success Stories</a></li>
                 <li><a href="#contact">Contact</a></li>
             </ul>
+            <!-- Desktop auth buttons -->
+            <div class="auth-buttons">
+                <button class="btn-login" aria-label="Login">Login</button>
+                <button class="btn-signup" aria-label="Sign Up">Sign Up</button>
+            </div>
+            <!-- Mobile controls: Profile icon and hamburger menu -->
+            <div class="mobile-controls">
+                <button class="profile-icon" aria-label="Profile"><img src="./src/icons/user.png" alt=""></button>
+                <button class="nav-toggle" aria-label="Toggle navigation">☰</button>
+            </div>
         </nav>
-        <div class="auth-buttons">
-            <button type="button" onclick="location.href='#login'">Log In</button>
-            <button type="button" onclick="location.href='#signup'">Sign Up</button>
-        </div>
     </header>
 
     <main>
         <!-- Hero Intro Section -->
         <section id="hero">
-            <h1>Your Portal to International Education and Travel</h1>
-            <p>We streamline your journey by guiding you through university admissions, scholarship securing, and visa applications all in one place.</p>
-            <button type="button">Get Started Today</button>
+            <div class="hero-content">
+                <h1>Your Portal to International Education and Travel</h1>
+                <p>We streamline your journey by guiding you through university admissions, scholarship securing, and visa applications all in one place.</p>
+                <button type="button">Get Started Today</button>
+            </div>
+
         </section>
 
         <!-- Services Brief -->
@@ -111,12 +121,15 @@
 
     <!-- Footer Area -->
     <footer>
-        <p>&copy; 2026 Global Journey Consult. All rights reserved.</p>
+        <p>&copy; 2026 Chama Study Abroad. All rights reserved.</p>
         <ul>
             <li><a href="#privacy">Privacy Policy</a></li>
             <li><a href="#terms">Terms of Service</a></li>
         </ul>
     </footer>
 
+    <!-- This links your script.js file to the HTML -->
+    <script src="script.js" defer></script>
+</body>
 </body>
 </html>
