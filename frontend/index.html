@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chama Study Abroad</title>
+    <meta
+      name="description"
+      content="Chama Study Abroad helps students apply to universities, scholarships and visas with confidence."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <nav class="site-nav container" aria-label="Main navigation">
+        <a class="brand" href="#top">
+          <span class="brand-mark">C</span>
+          <span>Chama Study Abroad</span>
+        </a>
+        <button class="nav-toggle" aria-label="Open menu" aria-expanded="false">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+        <div class="nav-links">
+          <a href="#universities">Universities</a>
+          <a href="#scholarships">Scholarships</a>
+          <a href="#visas">Visas</a>
+          <a href="#partners">Partners</a>
+          <a href="#reviews">Success Stories</a>
+          <a href="#contact">Contact</a>
+        </div>
+      </nav>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <p class="eyebrow">Trusted study abroad guidance</p>
+            <h1>Study abroad with less stress and stronger chances.</h1>
+            <p class="hero-text">
+              We help ambitious students turn global education dreams into clear, step-by-step plans for university admission, scholarships, and visa success.
+            </p>
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="#universities">Explore Opportunities</a>
+              <a class="btn btn-secondary" href="#contact">Book a Consultation</a>
+            </div>
+            <ul class="hero-points">
+              <li>Personalized application support</li>
+              <li>Scholarship strategy and document review</li>
+              <li>Visa guidance from start to finish</li>
+            </ul>
+          </div>
+          <div class="hero-card" aria-label="Highlights">
+            <div class="hero-card-top">
+              <span>Why students choose us</span>
+              <strong>95%+ guidance satisfaction</strong>
+            </div>
+            <div class="hero-card-metrics">
+              <div>
+                <strong>300+</strong>
+                <span>Students guided</span>
+              </div>
+              <div>
+                <strong>40+</strong>
+                <span>University partners</span>
+              </div>
+              <div>
+                <strong>$2M+</strong>
+                <span>Scholarships supported</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="highlights container">
+        <article>
+          <h3>University Placement &#127891;</h3>
+          <p>Find programs that match your goals, budget, and career path.</p>
+        </article>
+        <article>
+          <h3>Scholarship Support &#128220;</h3>
+          <p>Discover funding opportunities and strengthen your application story.</p>
+        </article>
+        <article>
+          <h3>Visa Assistance &#9992;</h3>
+          <p>Navigate immigration steps with clear checklists and expert review.</p>
+        </article>
+      </section>
+
+      <section id="universities" class="section container">
+        <div class="service-row">
+          <div class="service-copy">
+            <p class="eyebrow">Universities</p>
+            <h2>Find the right university pathway for your future.</h2>
+            <p>
+              We help students choose institutions that fit their academic profile, budget, and career goals. From shortlist building to application planning, we make the process clear and confident.
+            </p>
+            <ul class="service-list">
+              <li>Program matching based on goals and academic background</li>
+              <li>Admission support and timeline planning</li>
+              <li>Application review for stronger submissions</li>
+            </ul>
+          </div>
+          <div class="service-media">
+            <img src="./src/photos/uni_photo.jpg" alt="Students discussing university options" />
+          </div>
+        </div>
+      </section>
+
+      <section id="scholarships" class="section section-alt">
+        <div class="container">
+          <div class="service-row reverse">
+            <div class="service-copy">
+              <p class="eyebrow">Scholarships</p>
+              <h2>Unlock funding opportunities that make study abroad possible.</h2>
+              <p>
+                We identify scholarship options that match your profile and prepare your application story so you present your strongest case to reviewers.
+              </p>
+              <ul class="service-list">
+                <li>Scholarship research tailored to your destination</li>
+                <li>Essay and document guidance for strong submissions</li>
+                <li>Deadline tracking and eligibility support</li>
+              </ul>
+            </div>
+            <div class="service-media">
+              <img src="./src/photos/scholarship_photo.jpg" alt="Scholarship planning session" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="visas" class="section container">
+        <div class="service-row">
+          <div class="service-copy">
+            <p class="eyebrow">Visas</p>
+            <h2>Move forward with structured visa support and less uncertainty.</h2>
+            <p>
+              We help students understand visa requirements, prepare documentation, and follow the right steps so the process feels manageable from start to finish.
+            </p>
+            <ul class="service-list">
+              <li>Clear checklists for required documents</li>
+              <li>Guidance on timelines and submission steps</li>
+              <li>Support that keeps your application organized</li>
+            </ul>
+          </div>
+          <div class="service-media">
+            <img src="./src/photos/visa_photo.jpg" alt="Student working through visa documentation" />
+          </div>
+        </div>
+      </section>
+
+      <section id="partners" class="section section-alt">
+        <div class="container">
+          <div class="section-heading">
+            <p class="eyebrow">Our university partners</p>
+            <h2>Trusted institutions we help students access.</h2>
+            <p>We work closely with respected universities across major study destinations.</p>
+          </div>
+          <div id="partners-list" class="cards-grid"></div>
+        </div>
+      </section>
+
+      <section id="reviews" class="section container">
+        <div class="section-heading">
+          <p class="eyebrow">Success stories</p>
+          <h2>Students who are already living their next chapter.</h2>
+          <p>Real stories from students who secured admissions, scholarships, and visas with our support.</p>
+        </div>
+        <div id="reviews-list" class="reviews-row"></div>
+      </section>
+    </main>
+
+    <footer id="contact" class="site-footer">
+      <div class="container footer-grid">
+        <div>
+          <p class="eyebrow">Contact</p>
+          <h2>Start your application journey today.</h2>
+          <p>We are ready to help you build a strong future abroad.</p>
+        </div>
+        <div class="contact-links">
+          <a href="mailto:Chamastudyabroad@gmail.com" class="contact-item">
+            <span class="contact-icon">
+              <img src="./src/logos/brands/gmail_logo.png" alt="Gmail logo" />
+            </span>
+            <span class="contact-text">Chamastudyabroad@gmail.com</span>
+          </a>
+          <a href="https://wa.me/2206017030" target="_blank" rel="noopener noreferrer" class="contact-item">
+            <span class="contact-icon">
+              <img src="./src/logos/brands/WhatsApp_Logo.png" alt="WhatsApp logo" />
+            </span>
+            <span class="contact-text">+220 601 7030</span>
+          </a>
+          <div class="social-row" aria-label="Social links">
+            <a href="https://www.facebook.com/100063989379383" target="_blank" rel="noopener noreferrer" class="contact-link icon-only-link">
+              <img src="./src/logos/brands/facebook_logo.png" alt="Facebook logo" />
+            </a>
+            <a href="https://www.tiktok.com/@chamastudy" target="_blank" rel="noopener noreferrer" class="contact-link icon-only-link">
+              <img src="./src/logos/brands/TitTok_Logo.png" alt="TikTok logo" />
+            </a>
+            <a href="https://www.youtube.com/@chamastudyabroad" target="_blank" rel="noopener noreferrer" class="contact-link icon-only-link">
+              <img src="./src/logos/brands/YouTube_Logo.png" alt="YouTube logo" />
+            </a>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <div class="footer-bottom">
+      <p>© <span id="current-year"></span> Chama Study Abroad. All rights reserved.</p>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+      document.getElementById('current-year').textContent = new Date().getFullYear();
+    </script>
+  </body>
+</html>
