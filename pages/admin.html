@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin | Chama Study Abroad</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <nav class="site-nav container" aria-label="Main navigation">
+        <a class="brand" href="/">
+          <span class="brand-mark">C</span>
+          <span>Chama Study Abroad</span>
+        </a>
+        <div class="nav-links">
+          <a href="/">Home</a>
+          <a href="/scholarships">Scholarships</a>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container page-shell">
+      <section class="page-hero">
+        <p class="eyebrow">Admin</p>
+        <h1>Manage scholarship opportunities for the website.</h1>
+        <p class="page-intro">
+          Add new records, edit existing scholarships, and remove outdated opportunities.
+        </p>
+      </section>
+
+      <section id="admin-login-shell" class="admin-login-shell">
+        <form id="admin-login-form" class="admin-form">
+          <label>
+            Admin password
+            <input name="password" type="password" required placeholder="Enter admin password" />
+          </label>
+          <button class="btn btn-primary" type="submit">Unlock admin</button>
+        </form>
+      </section>
+
+      <section id="admin-tools" hidden>
+        <form id="scholarship-form" class="admin-form">
+          <input type="hidden" name="id" />
+          <label>
+            Scholarship title
+            <input name="title" required placeholder="Example: Mastercard Foundation Scholarship" />
+          </label>
+          <label>
+            Requirements
+            <textarea name="requirements" rows="5" required placeholder="List academic, language, and other eligibility requirements"></textarea>
+          </label>
+          <label>
+            Country
+            <input name="country" required placeholder="Turkey" />
+          </label>
+          <label>
+            Logo URL
+            <input name="logo_url" placeholder="https://example.com/logo.png" />
+          </label>
+          <label>
+            Application link
+            <input name="application_link" type="url" required placeholder="https://example.com/apply" />
+          </label>
+          <div class="admin-form-actions">
+            <button id="submit-btn" class="btn btn-primary" type="submit">Save scholarship</button>
+            <button id="cancel-edit-btn" class="btn btn-secondary" type="button" hidden>Cancel edit</button>
+          </div>
+        </form>
+
+        <p id="form-message" class="form-message" aria-live="polite"></p>
+
+        <section class="admin-list-shell">
+          <h2>Existing scholarships</h2>
+          <div id="admin-scholarship-list" class="admin-scholarship-list" aria-live="polite"></div>
+        </section>
+      </section>
+    </main>
+
+    <script>
+      const adminLoginShell = document.getElementById('admin-login-shell');
+      const adminTools = document.getElementById('admin-tools');
+      const adminLoginForm = document.getElementById('admin-login-form');
+      const form = document.getElementById('scholarship-form');
+      const messageBox = document.getElementById('form-message');
+      const submitBtn = document.getElementById('submit-btn');
+      const cancelEditBtn = document.getElementById('cancel-edit-btn');
+      const listContainer = document.getElementById('admin-scholarship-list');
+      const formIdField = form.elements.id;
+      let authToken = sessionStorage.getItem('adminToken') || '';
+
+      function authHeaders() {
+        return authToken ? { Authorization: `Bearer ${authToken}` } : {};
+      }
+
+      async function unlockAdminUI() {
+        adminLoginShell.hidden = true;
+        adminTools.hidden = false;
+        await loadScholarships();
+      }
+
+      function setMessage(text, type = '') {
+        messageBox.textContent = text;
+        messageBox.className = 'form-message';
+        if (type) {
+          messageBox.classList.add(type);
+        }
+      }
+
+      function resetFormMode() {
+        form.reset();
+        formIdField.value = '';
+        submitBtn.textContent = 'Save scholarship';
+        cancelEditBtn.hidden = true;
+      }
+
+      function enterEditMode(scholarship) {
+        formIdField.value = scholarship.id;
+        form.elements.title.value = scholarship.title;
+        form.elements.requirements.value = scholarship.requirements;
+        form.elements.country.value = scholarship.country;
+        form.elements.logo_url.value = scholarship.logo_url || '';
+        form.elements.application_link.value = scholarship.application_link;
+        submitBtn.textContent = 'Update scholarship';
+        cancelEditBtn.hidden = false;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      async function loadScholarships() {
+        try {
+          const response = await fetch('/api/scholarships');
+          const scholarships = await response.json();
+
+          if (!response.ok) {
+            throw new Error('Unable to load scholarships');
+          }
+
+          if (!scholarships.length) {
+            listContainer.innerHTML = '<p class="admin-empty">No scholarships available yet.</p>';
+            return;
+          }
+
+          listContainer.innerHTML = scholarships
+            .map((scholarship) => `
+              <article class="admin-scholarship-card" data-id="${scholarship.id}">
+                <div>
+                  <h3>${scholarship.title}</h3>
+                  <p><strong>Country:</strong> ${scholarship.country}</p>
+                  <p><strong>Requirements:</strong> ${scholarship.requirements}</p>
+                </div>
+                <div class="admin-card-actions">
+                  <button class="btn btn-secondary admin-edit-btn" type="button" data-action="edit">Edit</button>
+                  <button class="btn btn-danger admin-delete-btn" type="button" data-action="delete">Delete</button>
+                </div>
+              </article>
+            `)
+            .join('');
+        } catch (error) {
+          listContainer.innerHTML = `<p class="admin-empty">${error.message}</p>`;
+        }
+      }
+
+      adminLoginForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const password = adminLoginForm.elements.password.value;
+
+        try {
+          const response = await fetch('/api/admin/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password }),
+          });
+
+          const result = await response.json();
+          if (!response.ok) {
+            throw new Error(result.error || 'Unable to login');
+          }
+
+          authToken = result.token;
+          sessionStorage.setItem('adminToken', authToken);
+          await unlockAdminUI();
+          setMessage('Admin access granted.', 'success');
+        } catch (error) {
+          adminTools.hidden = true;
+          adminLoginShell.hidden = false;
+          alert(error.message);
+        }
+      });
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const data = Object.fromEntries(new FormData(form));
+        const scholarshipId = data.id;
+        delete data.id;
+
+        setMessage(scholarshipId ? 'Updating scholarship...' : 'Saving scholarship...');
+
+        try {
+          const endpoint = scholarshipId ? `/api/scholarships/${scholarshipId}` : '/api/scholarships';
+          const method = scholarshipId ? 'PUT' : 'POST';
+
+          const response = await fetch(endpoint, {
+            method,
+            headers: { 'Content-Type': 'application/json', ...authHeaders() },
+            body: JSON.stringify(data),
+          });
+
+          const result = await response.json();
+
+          if (!response.ok) {
+            throw new Error(result.errors?.join(' ') || 'Unable to save scholarship');
+          }
+
+          setMessage(scholarshipId ? 'Scholarship updated successfully.' : 'Scholarship saved successfully.', 'success');
+          resetFormMode();
+          await loadScholarships();
+        } catch (error) {
+          setMessage(error.message, 'error');
+        }
+      });
+
+      cancelEditBtn.addEventListener('click', () => {
+        resetFormMode();
+        setMessage('Edit canceled.');
+      });
+
+      listContainer.addEventListener('click', async (event) => {
+        const actionButton = event.target.closest('button[data-action]');
+        if (!actionButton) return;
+
+        const card = actionButton.closest('.admin-scholarship-card');
+        if (!card) return;
+
+        const scholarshipId = card.getAttribute('data-id');
+        if (!scholarshipId) return;
+
+        if (actionButton.dataset.action === 'edit') {
+          try {
+            const response = await fetch('/api/scholarships');
+            const scholarships = await response.json();
+            const scholarship = scholarships.find((item) => String(item.id) === scholarshipId);
+
+            if (!scholarship) {
+              throw new Error('Scholarship not found');
+            }
+
+            enterEditMode(scholarship);
+            setMessage('Editing scholarship. Update the form and save.');
+          } catch (error) {
+            setMessage(error.message, 'error');
+          }
+        }
+
+        if (actionButton.dataset.action === 'delete') {
+          const confirmed = window.confirm('Delete this scholarship? This action cannot be undone.');
+          if (!confirmed) return;
+
+          try {
+            const response = await fetch(`/api/scholarships/${scholarshipId}`, {
+              method: 'DELETE',
+              headers: { ...authHeaders() },
+            });
+            if (!response.ok && response.status === 401) {
+              throw new Error('Session expired. Please login again.');
+            }
+
+            if (!response.ok) {
+              const result = await response.json().catch(() => ({}));
+              throw new Error(result.error || 'Unable to delete scholarship');
+            }
+
+            if (formIdField.value === scholarshipId) {
+              resetFormMode();
+            }
+
+            setMessage('Scholarship deleted successfully.', 'success');
+            await loadScholarships();
+          } catch (error) {
+            setMessage(error.message, 'error');
+          }
+        }
+      });
+
+      async function verifySession() {
+        if (!authToken) {
+          return;
+        }
+
+        try {
+          const response = await fetch('/api/admin/session', {
+            headers: { ...authHeaders() },
+          });
+
+          if (!response.ok) {
+            throw new Error('Session is not valid');
+          }
+
+          await unlockAdminUI();
+        } catch (_error) {
+          authToken = '';
+          sessionStorage.removeItem('adminToken');
+          adminTools.hidden = true;
+          adminLoginShell.hidden = false;
+        }
+      }
+
+      verifySession();
+    </script>
+  </body>
+</html>

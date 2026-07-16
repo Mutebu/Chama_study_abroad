@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Scholarships | Chama Study Abroad</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <nav class="site-nav container" aria-label="Main navigation">
+        <a class="brand" href="/">
+          <span class="brand-mark">C</span>
+          <span>Chama Study Abroad</span>
+        </a>
+        <div class="nav-links">
+          <a href="/">Home</a>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container page-shell">
+      <section class="page-hero">
+        <p class="eyebrow">Scholarships</p>
+        <h1>Explore funding opportunities from around the world.</h1>
+        <p class="page-intro">
+          Browse scholarships from the database, review the eligibility requirements, and open the official application page directly.
+        </p>
+      </section>
+
+      <section id="scholarship-list" class="scholarship-grid" aria-live="polite"></section>
+    </main>
+
+    <script>
+      async function loadScholarships() {
+        const container = document.getElementById('scholarship-list');
+        if (!container) return;
+
+        try {
+          const response = await fetch('/api/scholarships');
+          const scholarships = await response.json();
+
+          if (!scholarships.length) {
+            container.innerHTML = `
+              <article class="empty-state">
+                <h2>No scholarships yet</h2>
+                <p>Add the first scholarship from the admin page so it appears here.</p>
+              </article>
+            `;
+            return;
+          }
+
+          container.innerHTML = scholarships
+            .map((scholarship) => {
+              const logo = scholarship.logo_url || 'src/logos/brands/gmail_logo.png';
+              return `
+                <article class="scholarship-card">
+                  <div class="scholarship-card-head">
+                    <img class="scholarship-logo" src="${logo}" alt="${scholarship.title} logo" />
+                    <div>
+                      <h2>${scholarship.title}</h2>
+                      <p class="scholarship-meta">${scholarship.country}</p>
+                    </div>
+                  </div>
+                  <div class="scholarship-body">
+                    <h3>Requirements</h3>
+                    <p>${scholarship.requirements}</p>
+                  </div>
+                  <a class="btn btn-secondary" href="${scholarship.application_link}" target="_blank" rel="noopener noreferrer">Visit scholarship page</a>
+                </article>
+              `;
+            })
+            .join('');
+        } catch (error) {
+          container.innerHTML = `
+            <article class="empty-state">
+              <h2>Unable to load scholarships</h2>
+              <p>${error.message}</p>
+            </article>
+          `;
+        }
+      }
+
+      loadScholarships();
+    </script>
+  </body>
+</html>
