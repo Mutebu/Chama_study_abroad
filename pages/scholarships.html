@@ -32,6 +32,94 @@
     </main>
 
     <script>
+      function clearNode(node) {
+        while (node.firstChild) {
+          node.removeChild(node.firstChild);
+        }
+      }
+
+      function createSafeExternalLink(url) {
+        try {
+          const parsed = new URL(url, window.location.origin);
+          if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+            return parsed.href;
+          }
+        } catch (_error) {
+          return '#';
+        }
+
+        return '#';
+      }
+
+      function renderEmpty(container, title, message) {
+        clearNode(container);
+        const article = document.createElement('article');
+        article.className = 'empty-state';
+
+        const heading = document.createElement('h2');
+        heading.textContent = title;
+        article.appendChild(heading);
+
+        if (message) {
+          const text = document.createElement('p');
+          text.textContent = message;
+          article.appendChild(text);
+        }
+
+        container.appendChild(article);
+      }
+
+      function renderScholarships(container, scholarships) {
+        clearNode(container);
+
+        scholarships.forEach((scholarship) => {
+          const logo = scholarship.logo_url || 'src/logos/brands/gmail_logo.png';
+          const card = document.createElement('article');
+          card.className = 'scholarship-card';
+
+          const head = document.createElement('div');
+          head.className = 'scholarship-card-head';
+
+          const logoImg = document.createElement('img');
+          logoImg.className = 'scholarship-logo';
+          logoImg.src = logo;
+          logoImg.alt = `${String(scholarship.title || 'Scholarship')} logo`;
+
+          const titleWrap = document.createElement('div');
+          const title = document.createElement('h2');
+          title.textContent = String(scholarship.title || 'Untitled scholarship');
+          const meta = document.createElement('p');
+          meta.className = 'scholarship-meta';
+          meta.textContent = String(scholarship.country || 'Unknown country');
+
+          titleWrap.appendChild(title);
+          titleWrap.appendChild(meta);
+          head.appendChild(logoImg);
+          head.appendChild(titleWrap);
+
+          const body = document.createElement('div');
+          body.className = 'scholarship-body';
+          const bodyTitle = document.createElement('h3');
+          bodyTitle.textContent = 'Requirements';
+          const bodyText = document.createElement('p');
+          bodyText.textContent = String(scholarship.requirements || 'Requirements not provided.');
+          body.appendChild(bodyTitle);
+          body.appendChild(bodyText);
+
+          const link = document.createElement('a');
+          link.className = 'btn btn-secondary';
+          link.href = createSafeExternalLink(String(scholarship.application_link || ''));
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.textContent = 'Visit scholarship page';
+
+          card.appendChild(head);
+          card.appendChild(body);
+          card.appendChild(link);
+          container.appendChild(card);
+        });
+      }
+
       async function loadScholarships() {
         const container = document.getElementById('scholarship-list');
         if (!container) return;
@@ -40,44 +128,18 @@
           const response = await fetch('/api/scholarships');
           const scholarships = await response.json();
 
+          if (!response.ok) {
+            throw new Error('Unable to load scholarships');
+          }
+
           if (!scholarships.length) {
-            container.innerHTML = `
-              <article class="empty-state">
-                <h2>No scholarships yet</h2>
-                <p>Add the first scholarship from the admin page so it appears here.</p>
-              </article>
-            `;
+            renderEmpty(container, 'No scholarships yet');
             return;
           }
 
-          container.innerHTML = scholarships
-            .map((scholarship) => {
-              const logo = scholarship.logo_url || 'src/logos/brands/gmail_logo.png';
-              return `
-                <article class="scholarship-card">
-                  <div class="scholarship-card-head">
-                    <img class="scholarship-logo" src="${logo}" alt="${scholarship.title} logo" />
-                    <div>
-                      <h2>${scholarship.title}</h2>
-                      <p class="scholarship-meta">${scholarship.country}</p>
-                    </div>
-                  </div>
-                  <div class="scholarship-body">
-                    <h3>Requirements</h3>
-                    <p>${scholarship.requirements}</p>
-                  </div>
-                  <a class="btn btn-secondary" href="${scholarship.application_link}" target="_blank" rel="noopener noreferrer">Visit scholarship page</a>
-                </article>
-              `;
-            })
-            .join('');
+          renderScholarships(container, scholarships);
         } catch (error) {
-          container.innerHTML = `
-            <article class="empty-state">
-              <h2>Unable to load scholarships</h2>
-              <p>${error.message}</p>
-            </article>
-          `;
+          renderEmpty(container, 'Unable to load scholarships', error.message);
         }
       }
 

@@ -3,14 +3,22 @@ require('dotenv').config();
 const express = require('express');
 const path = require('path');
 const crypto = require('crypto');
+const { promisify } = require('util');
 const { Pool } = require('pg');
 const { validateScholarshipPayload } = require('./scholarship-utils');
 
 const projectRoot = path.join(__dirname, '..');
+const scryptAsync = promisify(crypto.scrypt);
 
 const app = express();
 const port = process.env.PORT || 3000;
 const adminSessions = new Map();
+const loginAttempts = new Map();
+
+const ADMIN_SESSION_TTL_MS = Number(process.env.ADMIN_SESSION_TTL_MS || 30 * 60 * 1000);
+const LOGIN_WINDOW_MS = Number(process.env.ADMIN_LOGIN_WINDOW_MS || 10 * 60 * 1000);
+const LOGIN_MAX_ATTEMPTS = Number(process.env.ADMIN_LOGIN_MAX_ATTEMPTS || 5);
+const LOGIN_BLOCK_MS = Number(process.env.ADMIN_LOGIN_BLOCK_MS || 15 * 60 * 1000);
 
 const pool = new Pool({
   host: process.env.DB_HOST,
@@ -22,6 +30,127 @@ const pool = new Pool({
 
 app.use(express.json({ limit: '5mb' }));
 app.use(express.static(projectRoot));
+
+function hashAdminPassword(rawPassword) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derivedKey = crypto.scryptSync(rawPassword, salt, 64);
+  return `scrypt$${salt}$${derivedKey.toString('hex')}`;
+}
+
+async function hashAdminPasswordAsync(rawPassword) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derivedKey = await scryptAsync(rawPassword, salt, 64);
+  return `scrypt$${salt}$${derivedKey.toString('hex')}`;
+}
+
+async function verifyAdminPassword(rawPassword, storedPassword) {
+  if (!storedPassword || typeof storedPassword !== 'string') {
+    return false;
+  }
+
+  if (!storedPassword.startsWith('scrypt$')) {
+    return rawPassword === storedPassword;
+  }
+
+  const parts = storedPassword.split('$');
+  if (parts.length !== 3) {
+    return false;
+  }
+
+  const salt = parts[1];
+  const storedHash = parts[2];
+  const storedHashBuffer = Buffer.from(storedHash, 'hex');
+  const candidateBuffer = await scryptAsync(rawPassword, salt, storedHashBuffer.length);
+
+  if (storedHashBuffer.length !== candidateBuffer.length) {
+    return false;
+  }
+
+  return crypto.timingSafeEqual(storedHashBuffer, candidateBuffer);
+}
+
+function getClientIp(req) {
+  const forwardedFor = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  return forwardedFor || req.ip || 'unknown';
+}
+
+function checkLoginRateLimit(req, res, next) {
+  const ip = getClientIp(req);
+  const now = Date.now();
+  const record = loginAttempts.get(ip);
+
+  if (record && record.blockedUntil > now) {
+    const retryAfterSeconds = Math.ceil((record.blockedUntil - now) / 1000);
+    res.set('Retry-After', String(retryAfterSeconds));
+    return res.status(429).json({ error: 'Too many login attempts. Try again later.' });
+  }
+
+  if (record && now - record.firstAttemptAt > LOGIN_WINDOW_MS) {
+    loginAttempts.delete(ip);
+  }
+
+  req.loginRateLimitIp = ip;
+  req.loginRateLimitNow = now;
+  next();
+}
+
+function registerLoginFailure(req) {
+  const ip = req.loginRateLimitIp || getClientIp(req);
+  const now = req.loginRateLimitNow || Date.now();
+  const current = loginAttempts.get(ip);
+
+  if (!current || now - current.firstAttemptAt > LOGIN_WINDOW_MS) {
+    loginAttempts.set(ip, {
+      count: 1,
+      firstAttemptAt: now,
+      blockedUntil: 0,
+    });
+    return;
+  }
+
+  const nextCount = current.count + 1;
+  const blockedUntil = nextCount >= LOGIN_MAX_ATTEMPTS ? now + LOGIN_BLOCK_MS : 0;
+  loginAttempts.set(ip, {
+    count: nextCount,
+    firstAttemptAt: current.firstAttemptAt,
+    blockedUntil,
+  });
+}
+
+function clearLoginFailures(req) {
+  const ip = req.loginRateLimitIp || getClientIp(req);
+  loginAttempts.delete(ip);
+}
+
+function createSessionToken() {
+  return crypto.randomBytes(24).toString('hex');
+}
+
+function createSessionRecord() {
+  const now = Date.now();
+  return {
+    createdAt: now,
+    expiresAt: now + ADMIN_SESSION_TTL_MS,
+  };
+}
+
+function getValidSession(token) {
+  if (!token) {
+    return null;
+  }
+
+  const session = adminSessions.get(token);
+  if (!session) {
+    return null;
+  }
+
+  if (session.expiresAt <= Date.now()) {
+    adminSessions.delete(token);
+    return null;
+  }
+
+  return session;
+}
 
 async function initializeDatabase() {
   try {
@@ -44,13 +173,30 @@ async function initializeDatabase() {
       )
     `);
 
-    const defaultPassword = process.env.ADMIN_PASSWORD || 'change-this-password';
-    await pool.query(
-      `INSERT INTO admin_auth (id, password)
-       VALUES (1, $1)
-       ON CONFLICT (id) DO NOTHING`,
-      [defaultPassword]
-    );
+    const configuredPassword = String(process.env.ADMIN_PASSWORD || 'change-this-password').trim();
+    const adminAuthResult = await pool.query('SELECT password FROM admin_auth WHERE id = 1');
+
+    if (!adminAuthResult.rows.length) {
+      const hashedPassword = hashAdminPassword(configuredPassword);
+      await pool.query(
+        `INSERT INTO admin_auth (id, password)
+         VALUES (1, $1)`,
+        [hashedPassword]
+      );
+    } else {
+      const currentPassword = String(adminAuthResult.rows[0].password || '').trim();
+      if (currentPassword && !currentPassword.startsWith('scrypt$')) {
+        const migratedHash = hashAdminPassword(currentPassword);
+        await pool.query('UPDATE admin_auth SET password = $1 WHERE id = 1', [migratedHash]);
+      }
+
+      const refreshedResult = await pool.query('SELECT password FROM admin_auth WHERE id = 1');
+      const refreshedPassword = String(refreshedResult.rows[0]?.password || '');
+      if (!(await verifyAdminPassword(configuredPassword, refreshedPassword))) {
+        const configuredHash = await hashAdminPasswordAsync(configuredPassword);
+        await pool.query('UPDATE admin_auth SET password = $1 WHERE id = 1', [configuredHash]);
+      }
+    }
 
     console.log('Scholarship table ready');
   } catch (error) {
@@ -69,7 +215,8 @@ function getBearerToken(req) {
 
 function requireAdminAuth(req, res, next) {
   const token = getBearerToken(req);
-  if (!token || !adminSessions.has(token)) {
+  const session = getValidSession(token);
+  if (!session) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
 
@@ -92,7 +239,7 @@ app.get('/api/scholarships', async (_req, res) => {
   }
 });
 
-app.post('/api/admin/login', async (req, res) => {
+app.post('/api/admin/login', checkLoginRateLimit, async (req, res) => {
   const password = String(req.body.password || '').trim();
 
   if (!password) {
@@ -103,12 +250,14 @@ app.post('/api/admin/login', async (req, res) => {
     const result = await pool.query('SELECT password FROM admin_auth WHERE id = 1');
     const expectedPassword = result.rows[0]?.password;
 
-    if (!expectedPassword || password !== expectedPassword) {
+    if (!expectedPassword || !(await verifyAdminPassword(password, expectedPassword))) {
+      registerLoginFailure(req);
       return res.status(401).json({ error: 'Invalid password' });
     }
 
-    const token = crypto.randomBytes(24).toString('hex');
-    adminSessions.set(token, Date.now());
+    clearLoginFailures(req);
+    const token = createSessionToken();
+    adminSessions.set(token, createSessionRecord());
     res.json({ token });
   } catch (error) {
     console.error(error);
@@ -118,11 +267,21 @@ app.post('/api/admin/login', async (req, res) => {
 
 app.get('/api/admin/session', (req, res) => {
   const token = getBearerToken(req);
-  if (!token || !adminSessions.has(token)) {
+  const session = getValidSession(token);
+  if (!session) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
 
-  res.json({ authenticated: true });
+  res.json({ authenticated: true, expiresAt: session.expiresAt });
+});
+
+app.post('/api/admin/logout', (req, res) => {
+  const token = getBearerToken(req);
+  if (token) {
+    adminSessions.delete(token);
+  }
+
+  res.status(204).send();
 });
 
 app.post('/api/scholarships', requireAdminAuth, async (req, res) => {

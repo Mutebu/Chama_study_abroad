@@ -65,6 +65,7 @@
           <div class="admin-form-actions">
             <button id="submit-btn" class="btn btn-primary" type="submit">Save scholarship</button>
             <button id="cancel-edit-btn" class="btn btn-secondary" type="button" hidden>Cancel edit</button>
+            <button id="logout-btn" class="btn btn-secondary" type="button">Logout</button>
           </div>
         </form>
 
@@ -85,9 +86,11 @@
       const messageBox = document.getElementById('form-message');
       const submitBtn = document.getElementById('submit-btn');
       const cancelEditBtn = document.getElementById('cancel-edit-btn');
+      const logoutBtn = document.getElementById('logout-btn');
       const listContainer = document.getElementById('admin-scholarship-list');
       const formIdField = form.elements.id;
       let authToken = sessionStorage.getItem('adminToken') || '';
+      let scholarshipsCache = [];
 
       function authHeaders() {
         return authToken ? { Authorization: `Bearer ${authToken}` } : {};
@@ -104,6 +107,103 @@
         messageBox.className = 'form-message';
         if (type) {
           messageBox.classList.add(type);
+        }
+      }
+
+      function clearNode(node) {
+        while (node.firstChild) {
+          node.removeChild(node.firstChild);
+        }
+      }
+
+      function createAdminCard(scholarship) {
+        const card = document.createElement('article');
+        card.className = 'admin-scholarship-card';
+        card.dataset.id = String(scholarship.id);
+
+        const details = document.createElement('div');
+        const heading = document.createElement('h3');
+        heading.textContent = String(scholarship.title || 'Untitled scholarship');
+        details.appendChild(heading);
+
+        const country = document.createElement('p');
+        const countryStrong = document.createElement('strong');
+        countryStrong.textContent = 'Country: ';
+        country.appendChild(countryStrong);
+        country.appendChild(document.createTextNode(String(scholarship.country || 'Unknown')));
+
+        const requirements = document.createElement('p');
+        const requirementsStrong = document.createElement('strong');
+        requirementsStrong.textContent = 'Requirements: ';
+        requirements.appendChild(requirementsStrong);
+        requirements.appendChild(document.createTextNode(String(scholarship.requirements || 'Not provided')));
+
+        details.appendChild(country);
+        details.appendChild(requirements);
+
+        const actions = document.createElement('div');
+        actions.className = 'admin-card-actions';
+
+        const editButton = document.createElement('button');
+        editButton.className = 'btn btn-secondary admin-edit-btn';
+        editButton.type = 'button';
+        editButton.dataset.action = 'edit';
+        editButton.textContent = 'Edit';
+
+        const deleteButton = document.createElement('button');
+        deleteButton.className = 'btn btn-danger admin-delete-btn';
+        deleteButton.type = 'button';
+        deleteButton.dataset.action = 'delete';
+        deleteButton.textContent = 'Delete';
+
+        actions.appendChild(editButton);
+        actions.appendChild(deleteButton);
+
+        card.appendChild(details);
+        card.appendChild(actions);
+        return card;
+      }
+
+      function renderScholarshipList(scholarships) {
+        clearNode(listContainer);
+
+        if (!scholarships.length) {
+          const empty = document.createElement('p');
+          empty.className = 'admin-empty';
+          empty.textContent = 'No scholarships available yet.';
+          listContainer.appendChild(empty);
+          return;
+        }
+
+        scholarships.forEach((scholarship) => {
+          listContainer.appendChild(createAdminCard(scholarship));
+        });
+      }
+
+      function lockAdminUI(message = '') {
+        authToken = '';
+        sessionStorage.removeItem('adminToken');
+        scholarshipsCache = [];
+        adminTools.hidden = true;
+        adminLoginShell.hidden = false;
+        clearNode(listContainer);
+        resetFormMode();
+        if (message) {
+          setMessage(message, 'error');
+        }
+      }
+
+      function logoutUI(message = '') {
+        authToken = '';
+        sessionStorage.removeItem('adminToken');
+        scholarshipsCache = [];
+        adminTools.hidden = true;
+        adminLoginShell.hidden = false;
+        clearNode(listContainer);
+        resetFormMode();
+        setMessage('');
+        if (message) {
+          messageBox.textContent = message;
         }
       }
 
@@ -129,34 +229,24 @@
       async function loadScholarships() {
         try {
           const response = await fetch('/api/scholarships');
+          if (response.status === 401) {
+            lockAdminUI('Session expired. Please login again.');
+            return;
+          }
           const scholarships = await response.json();
 
           if (!response.ok) {
             throw new Error('Unable to load scholarships');
           }
 
-          if (!scholarships.length) {
-            listContainer.innerHTML = '<p class="admin-empty">No scholarships available yet.</p>';
-            return;
-          }
-
-          listContainer.innerHTML = scholarships
-            .map((scholarship) => `
-              <article class="admin-scholarship-card" data-id="${scholarship.id}">
-                <div>
-                  <h3>${scholarship.title}</h3>
-                  <p><strong>Country:</strong> ${scholarship.country}</p>
-                  <p><strong>Requirements:</strong> ${scholarship.requirements}</p>
-                </div>
-                <div class="admin-card-actions">
-                  <button class="btn btn-secondary admin-edit-btn" type="button" data-action="edit">Edit</button>
-                  <button class="btn btn-danger admin-delete-btn" type="button" data-action="delete">Delete</button>
-                </div>
-              </article>
-            `)
-            .join('');
+          scholarshipsCache = Array.isArray(scholarships) ? scholarships : [];
+          renderScholarshipList(scholarshipsCache);
         } catch (error) {
-          listContainer.innerHTML = `<p class="admin-empty">${error.message}</p>`;
+          clearNode(listContainer);
+          const errorNode = document.createElement('p');
+          errorNode.className = 'admin-empty';
+          errorNode.textContent = error.message;
+          listContainer.appendChild(errorNode);
         }
       }
 
@@ -181,9 +271,7 @@
           await unlockAdminUI();
           setMessage('Admin access granted.', 'success');
         } catch (error) {
-          adminTools.hidden = true;
-          adminLoginShell.hidden = false;
-          alert(error.message);
+          lockAdminUI(error.message);
         }
       });
 
@@ -204,6 +292,11 @@
             headers: { 'Content-Type': 'application/json', ...authHeaders() },
             body: JSON.stringify(data),
           });
+
+          if (response.status === 401) {
+            lockAdminUI('Session expired. Please login again.');
+            return;
+          }
 
           const result = await response.json();
 
@@ -236,9 +329,7 @@
 
         if (actionButton.dataset.action === 'edit') {
           try {
-            const response = await fetch('/api/scholarships');
-            const scholarships = await response.json();
-            const scholarship = scholarships.find((item) => String(item.id) === scholarshipId);
+            const scholarship = scholarshipsCache.find((item) => String(item.id) === scholarshipId);
 
             if (!scholarship) {
               throw new Error('Scholarship not found');
@@ -261,7 +352,8 @@
               headers: { ...authHeaders() },
             });
             if (!response.ok && response.status === 401) {
-              throw new Error('Session expired. Please login again.');
+                  lockAdminUI('Session expired. Please login again.');
+                  return;
             }
 
             if (!response.ok) {
@@ -281,6 +373,19 @@
         }
       });
 
+      logoutBtn.addEventListener('click', async () => {
+        try {
+          await fetch('/api/admin/logout', {
+            method: 'POST',
+            headers: { ...authHeaders() },
+          });
+        } catch (_error) {
+          // no-op
+        }
+
+        logoutUI('Logged out.');
+      });
+
       async function verifySession() {
         if (!authToken) {
           return;
@@ -297,10 +402,7 @@
 
           await unlockAdminUI();
         } catch (_error) {
-          authToken = '';
-          sessionStorage.removeItem('adminToken');
-          adminTools.hidden = true;
-          adminLoginShell.hidden = false;
+          lockAdminUI();
         }
       }
 
