@@ -8,6 +8,7 @@ const { Pool } = require('pg');
 const { validateScholarshipPayload } = require('./scholarship-utils');
 
 const projectRoot = path.join(__dirname, '..');
+const frontendRoot = path.join(projectRoot, 'frontend');
 const scryptAsync = promisify(crypto.scrypt);
 
 const app = express();
@@ -29,7 +30,7 @@ const pool = new Pool({
 });
 
 app.use(express.json({ limit: '5mb' }));
-app.use(express.static(projectRoot));
+app.use(express.static(frontendRoot));
 
 function hashAdminPassword(rawPassword) {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -373,11 +374,11 @@ app.delete('/api/scholarships/:id', requireAdminAuth, async (req, res) => {
 });
 
 app.get('/scholarships', (_req, res) => {
-  res.sendFile(path.join(projectRoot, 'pages', 'scholarships.html'));
+  res.sendFile(path.join(frontendRoot, 'pages', 'scholarships.html'));
 });
 
 app.get('/admin-8f2kq3', (_req, res) => {
-  res.sendFile(path.join(projectRoot, 'pages', 'admin.html'));
+  res.sendFile(path.join(frontendRoot, 'pages', 'admin.html'));
 });
 
 initializeDatabase().then(() => {
