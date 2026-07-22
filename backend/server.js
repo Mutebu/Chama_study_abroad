@@ -12,7 +12,7 @@ const frontendRoot = path.join(projectRoot, 'frontend');
 const scryptAsync = promisify(crypto.scrypt);
 
 const app = express();
-const port = process.env.PORT || 3000;
+const port = process.env.PORT || 8080;
 const adminSessions = new Map();
 const loginAttempts = new Map();
 
