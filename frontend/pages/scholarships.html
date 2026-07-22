@@ -32,6 +32,12 @@
     </main>
 
     <script>
+      const API_BASE_URL = 'https://chama-study-abroad-117228393182.europe-west3.run.app';
+
+      function apiUrl(path) {
+        return new URL(path, `${API_BASE_URL}/`).toString();
+      }
+
       function clearNode(node) {
         while (node.firstChild) {
           node.removeChild(node.firstChild);
@@ -125,7 +131,7 @@
         if (!container) return;
 
         try {
-          const response = await fetch('/api/scholarships');
+          const response = await fetch(apiUrl('/api/scholarships'));
           const scholarships = await response.json();
 
           if (!response.ok) {

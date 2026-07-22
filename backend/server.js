@@ -15,6 +15,10 @@ const app = express();
 const port = process.env.PORT || 8080;
 const adminSessions = new Map();
 const loginAttempts = new Map();
+const allowedOrigins = String(process.env.CORS_ALLOWED_ORIGINS || '*')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 
 const ADMIN_SESSION_TTL_MS = Number(process.env.ADMIN_SESSION_TTL_MS || 30 * 60 * 1000);
 const LOGIN_WINDOW_MS = Number(process.env.ADMIN_LOGIN_WINDOW_MS || 10 * 60 * 1000);
@@ -27,6 +31,26 @@ const pool = new Pool({
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME,
+});
+
+app.use((req, res, next) => {
+  const requestOrigin = String(req.headers.origin || '').trim();
+
+  if (allowedOrigins.includes('*')) {
+    res.set('Access-Control-Allow-Origin', requestOrigin || '*');
+  } else if (requestOrigin && allowedOrigins.includes(requestOrigin)) {
+    res.set('Access-Control-Allow-Origin', requestOrigin);
+  }
+
+  res.set('Vary', 'Origin');
+  res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+
+  if (req.method === 'OPTIONS') {
+    return res.status(204).send();
+  }
+
+  next();
 });
 
 app.use(express.json({ limit: '5mb' }));

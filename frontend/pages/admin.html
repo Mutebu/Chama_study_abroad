@@ -89,8 +89,13 @@
       const logoutBtn = document.getElementById('logout-btn');
       const listContainer = document.getElementById('admin-scholarship-list');
       const formIdField = form.elements.id;
+        const API_BASE_URL = 'https://chama-study-abroad-117228393182.europe-west3.run.app';
       let authToken = sessionStorage.getItem('adminToken') || '';
       let scholarshipsCache = [];
+
+        function apiUrl(path) {
+          return new URL(path, `${API_BASE_URL}/`).toString();
+        }
 
       function authHeaders() {
         return authToken ? { Authorization: `Bearer ${authToken}` } : {};
@@ -228,7 +233,7 @@
 
       async function loadScholarships() {
         try {
-          const response = await fetch('/api/scholarships');
+          const response = await fetch(apiUrl('/api/scholarships'));
           if (response.status === 401) {
             lockAdminUI('Session expired. Please login again.');
             return;
@@ -255,7 +260,7 @@
         const password = adminLoginForm.elements.password.value;
 
         try {
-          const response = await fetch('/api/admin/login', {
+          const response = await fetch(apiUrl('/api/admin/login'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ password }),
@@ -287,7 +292,7 @@
           const endpoint = scholarshipId ? `/api/scholarships/${scholarshipId}` : '/api/scholarships';
           const method = scholarshipId ? 'PUT' : 'POST';
 
-          const response = await fetch(endpoint, {
+          const response = await fetch(apiUrl(endpoint), {
             method,
             headers: { 'Content-Type': 'application/json', ...authHeaders() },
             body: JSON.stringify(data),
@@ -347,7 +352,7 @@
           if (!confirmed) return;
 
           try {
-            const response = await fetch(`/api/scholarships/${scholarshipId}`, {
+            const response = await fetch(apiUrl(`/api/scholarships/${scholarshipId}`), {
               method: 'DELETE',
               headers: { ...authHeaders() },
             });
@@ -375,7 +380,7 @@
 
       logoutBtn.addEventListener('click', async () => {
         try {
-          await fetch('/api/admin/logout', {
+          await fetch(apiUrl('/api/admin/logout'), {
             method: 'POST',
             headers: { ...authHeaders() },
           });
@@ -392,7 +397,7 @@
         }
 
         try {
-          const response = await fetch('/api/admin/session', {
+          const response = await fetch(apiUrl('/api/admin/session'), {
             headers: { ...authHeaders() },
           });
 
