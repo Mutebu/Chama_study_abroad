@@ -4,17 +4,17 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Scholarships | Chama Study Abroad</title>
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
     <header class="site-header">
       <nav class="site-nav container" aria-label="Main navigation">
-        <a class="brand" href="/">
+        <a class="brand" href="/index.html">
           <span class="brand-mark">C</span>
           <span>Chama Study Abroad</span>
         </a>
         <div class="nav-links">
-          <a href="/">Home</a>
+          <a href="/index.html">Home</a>
         </div>
       </nav>
     </header>
@@ -42,6 +42,18 @@
         while (node.firstChild) {
           node.removeChild(node.firstChild);
         }
+      }
+
+      function resolveAssetUrl(path) {
+        if (!path) {
+          return '../src/logos/brands/gmail_logo.png';
+        }
+
+        if (/^https?:\/\//i.test(path)) {
+          return path;
+        }
+
+        return path.startsWith('../') ? path : `../${path.replace(/^\.\//, '')}`;
       }
 
       function createSafeExternalLink(url) {
@@ -79,7 +91,7 @@
         clearNode(container);
 
         scholarships.forEach((scholarship) => {
-          const logo = scholarship.logo_url || 'src/logos/brands/gmail_logo.png';
+          const logo = resolveAssetUrl(scholarship.logo_url || 'src/logos/brands/gmail_logo.png');
           const card = document.createElement('article');
           card.className = 'scholarship-card';
 
