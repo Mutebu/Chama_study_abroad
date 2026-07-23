@@ -333,7 +333,7 @@ app.post('/api/scholarships', requireAdminAuth, async (req, res) => {
     res.status(201).json(result.rows[0]);
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Unable to sav scholarship' });
+    res.status(500).json({ error: 'Unable to save scholarship' });
   }
 });
 
