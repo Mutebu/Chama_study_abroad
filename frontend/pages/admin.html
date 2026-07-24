@@ -121,6 +121,22 @@
         }
       }
 
+      function appendMultilineText(node, text) {
+        String(text || '').split(/\r?\n/).forEach((line, index, lines) => {
+          if (index > 0) {
+            node.appendChild(document.createElement('br'));
+          }
+
+          if (line) {
+            node.appendChild(document.createTextNode(line));
+          }
+
+          if (!line && index === lines.length - 1) {
+            node.appendChild(document.createTextNode(''));
+          }
+        });
+      }
+
       function createAdminCard(scholarship) {
         const card = document.createElement('article');
         card.className = 'admin-scholarship-card';
@@ -138,10 +154,11 @@
         country.appendChild(document.createTextNode(String(scholarship.country || 'Unknown')));
 
         const requirements = document.createElement('p');
+        requirements.className = 'scholarship-description';
         const requirementsStrong = document.createElement('strong');
         requirementsStrong.textContent = 'Requirements: ';
         requirements.appendChild(requirementsStrong);
-        requirements.appendChild(document.createTextNode(String(scholarship.requirements || 'Not provided')));
+        appendMultilineText(requirements, scholarship.requirements || 'Not provided');
 
         details.appendChild(country);
         details.appendChild(requirements);

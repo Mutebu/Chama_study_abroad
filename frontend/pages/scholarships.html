@@ -44,6 +44,16 @@
         }
       }
 
+      function appendMultilineText(node, text) {
+        String(text || '').split(/\r?\n/).forEach((line, index) => {
+          if (index > 0) {
+            node.appendChild(document.createElement('br'));
+          }
+
+          node.appendChild(document.createTextNode(line));
+        });
+      }
+
       function resolveAssetUrl(path) {
         if (!path) {
           return '../src/logos/brands/gmail_logo.png';
@@ -87,10 +97,31 @@
         container.appendChild(article);
       }
 
+      function refreshRequirementsToggles(container) {
+        const requirementBlocks = container.querySelectorAll('.scholarship-description[data-collapsible="true"]');
+
+        requirementBlocks.forEach((block) => {
+          const toggle = container.querySelector(`button[data-target-id="${block.id}"]`);
+          if (!toggle) {
+            return;
+          }
+
+          const hasOverflow = block.scrollHeight > block.clientHeight + 2;
+          const isExpanded = block.classList.contains('requirements-expanded');
+
+          if (!hasOverflow && !isExpanded) {
+            toggle.hidden = true;
+            return;
+          }
+
+          toggle.hidden = false;
+        });
+      }
+
       function renderScholarships(container, scholarships) {
         clearNode(container);
 
-        scholarships.forEach((scholarship) => {
+        scholarships.forEach((scholarship, index) => {
           const logo = resolveAssetUrl(scholarship.logo_url || 'src/logos/brands/gmail_logo.png');
           const card = document.createElement('article');
           card.className = 'scholarship-card';
@@ -120,9 +151,37 @@
           const bodyTitle = document.createElement('h3');
           bodyTitle.textContent = 'Requirements';
           const bodyText = document.createElement('p');
-          bodyText.textContent = String(scholarship.requirements || 'Requirements not provided.');
+          const requirementId = `requirements-${String(scholarship.id || index)}`;
+          bodyText.className = 'scholarship-description requirements-collapsed';
+          bodyText.id = requirementId;
+          bodyText.dataset.collapsible = 'true';
+          appendMultilineText(bodyText, scholarship.requirements || 'Requirements not provided.');
+
+          const expandButton = document.createElement('button');
+          expandButton.type = 'button';
+          expandButton.className = 'requirements-toggle';
+          expandButton.dataset.targetId = requirementId;
+          expandButton.setAttribute('aria-expanded', 'false');
+          expandButton.hidden = true;
+          expandButton.textContent = 'See more...';
+
+          expandButton.addEventListener('click', () => {
+            const isExpanded = bodyText.classList.toggle('requirements-expanded');
+            if (isExpanded) {
+              bodyText.classList.remove('requirements-collapsed');
+              expandButton.textContent = 'See less';
+              expandButton.setAttribute('aria-expanded', 'true');
+              return;
+            }
+
+            bodyText.classList.add('requirements-collapsed');
+            expandButton.textContent = 'See more...';
+            expandButton.setAttribute('aria-expanded', 'false');
+          });
+
           body.appendChild(bodyTitle);
           body.appendChild(bodyText);
+          body.appendChild(expandButton);
 
           const link = document.createElement('a');
           link.className = 'btn btn-secondary';
@@ -135,6 +194,10 @@
           card.appendChild(body);
           card.appendChild(link);
           container.appendChild(card);
+        });
+
+        requestAnimationFrame(() => {
+          refreshRequirementsToggles(container);
         });
       }
 
