@@ -89,7 +89,7 @@
       const logoutBtn = document.getElementById('logout-btn');
       const listContainer = document.getElementById('admin-scholarship-list');
       const formIdField = form.elements.id;
-        const API_BASE_URL = 'https://chama-study-abroad-117228393182.europe-west3.run.app';
+        const API_BASE_URL = window.location.origin;
       let authToken = sessionStorage.getItem('adminToken') || '';
       let scholarshipsCache = [];
 

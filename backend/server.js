@@ -26,13 +26,10 @@ const LOGIN_MAX_ATTEMPTS = Number(process.env.ADMIN_LOGIN_MAX_ATTEMPTS || 5);
 const LOGIN_BLOCK_MS = Number(process.env.ADMIN_LOGIN_BLOCK_MS || 15 * 60 * 1000);
 
 const pool = new Pool({
-  host: process.env.INSTANCE_CONNECTION_NAME 
-    ? `/cloudsql/${process.env.INSTANCE_CONNECTION_NAME}` 
-    : process.env.DB_HOST,
-  port: Number(process.env.DB_PORT || 8080),
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME,
+  connectionString: process.env.DATABASE_URL,
+  ssl: {
+    rejectUnauthorized: true,
+  },
 });
 
 app.use((req, res, next) => {
